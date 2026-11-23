@@ -26,7 +26,7 @@ the paths on the system.
 | `etc/systemd/logind.conf.d/lid.conf` | Closing the lid does the same |
 | `etc/tlp.d/10-power.conf` | What TLP's three power profiles do, and the battery's charge limits. See [Power and battery](#power-and-battery) |
 | `etc/systemd/system/libvirt-docker-forwarding.service` | Lets virtual machines reach the network while Docker runs. See [Virtual machines beside Docker](#virtual-machines-beside-docker) |
-| `etc/NetworkManager/conf.d/wifi-powersave.conf` | Leaves Wi-Fi power saving to TLP |
+| `etc/NetworkManager/conf.d/wifi-powersave.conf` | Disables Wi-Fi power saving on connection |
 | `etc/X11/xorg.conf.d/90-touchpad.conf` | Tap to click under Xorg, for the i3 session. Hyprland has its own setting |
 
 [REINSTALL.md](../REINSTALL.md) installs Arch from the ISO up to these files,
@@ -347,7 +347,7 @@ balanced on the charger and power-saver on battery.
 - **Performance** enables CPU boost and selects the ThinkPad's performance mode.
 - **Balanced** allows CPU boost and uses the ThinkPad's balanced mode.
 - **Power-saver** disables CPU boost and selects the ThinkPad's low-power mode.
-  This is the only profile that enables Wi-Fi power saving.
+- **Wi-Fi power saving** stays off in all three profiles.
 - **The battery** starts charging only below 80% and stops at 90%. A battery
   that is not kept full lasts more years. To fill it once before a trip:
   `sudo tlp fullcharge`.
@@ -394,8 +394,8 @@ sudo systemctl reload NetworkManager      # applies at the next connection
 sudo install -Dm644 -t /etc/X11/xorg.conf.d etc/X11/xorg.conf.d/90-touchpad.conf
 ```
 
-`wifi-powersave.conf` tells NetworkManager to leave the Wi-Fi power setting
-alone when connecting (`1` means ignore). TLP sets it for the active profile.
+`wifi-powersave.conf` disables Wi-Fi power saving when connecting (`2` means
+off). TLP keeps it off when the power profile changes.
 `iw dev <interface> get power_save` shows the current state.
 `90-touchpad.conf` turns on tap to click
 for the i3 session, which runs on Xorg; it shows at the next i3 login.
