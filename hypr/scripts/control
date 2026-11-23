@@ -33,7 +33,14 @@ set_state() { # true|false
         nightlight) "$scripts/nightlight" "$([[ $on == true ]] && echo on || echo off)" ;;
         dnd) swaync-client "$([[ $on == true ]] && echo --dnd-on || echo --dnd-off)" --skip-wait >/dev/null ;;
         awake) "$scripts/keep-awake" "$([[ $on == true ]] && echo on || echo off)" ;;
-        performance) tlpctl set "$([[ $on == true ]] && echo performance || echo balanced)" >/dev/null ;;
+        performance)
+            local profile=performance
+            if [[ $on == false ]]; then
+                local battery
+                battery=$(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery) || return 1
+                if [[ $battery == 'b true' ]]; then profile=power-saver; else profile=balanced; fi
+            fi
+            tlpctl set "$profile" >/dev/null ;;
     esac
 }
 

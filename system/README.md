@@ -26,7 +26,7 @@ the paths on the system.
 | `etc/systemd/logind.conf.d/lid.conf` | Closing the lid does the same |
 | `etc/tlp.d/10-power.conf` | What TLP's three power profiles do, and the battery's charge limits. See [Power and battery](#power-and-battery) |
 | `etc/systemd/system/libvirt-docker-forwarding.service` | Lets virtual machines reach the network while Docker runs. See [Virtual machines beside Docker](#virtual-machines-beside-docker) |
-| `etc/NetworkManager/conf.d/wifi-powersave.conf` | Turns Wi-Fi power saving off for every connection |
+| `etc/NetworkManager/conf.d/wifi-powersave.conf` | Leaves Wi-Fi power saving to TLP |
 | `etc/X11/xorg.conf.d/90-touchpad.conf` | Tap to click under Xorg, for the i3 session. Hyprland has its own setting |
 
 [REINSTALL.md](../REINSTALL.md) installs Arch from the ISO up to these files,
@@ -337,26 +337,25 @@ sudo systemctl kill -s HUP systemd-logind   # reads the lid setting again; your 
 
 ## Power and battery
 
-TLP has three profiles. It picks **performance** on the charger and
-**balanced** on battery, and the launcher's power menu and the control
-centre's performance switch pick one by hand through `tlpctl`, which the
-`tlp-pd` service answers. `install` enables TLP and that service.
+TLP selects **performance** when the charger is plugged in and **power-saver**
+when it is unplugged. The launcher's power menu can select any profile until
+the next charger change. Turning Performance off in the control centre picks
+balanced on the charger and power-saver on battery.
 
 `etc/tlp.d/10-power.conf` says what the profiles do on this laptop:
 
-- **Performance** lets the processor run as fast as it can.
-- **Balanced** is set for battery life, the same as **power-saver**, because
-  it is the profile the laptop is in whenever it is unplugged.
-- **Wi-Fi power saving** is off in every profile. TLP's default turns it on
-  in balanced and power-saver, which would undo `wifi-powersave.conf` (see
-  [Wi-Fi and the touchpad](#wi-fi-and-the-touchpad)) each time the laptop is
-  unplugged.
+- **Performance** enables CPU boost and selects the ThinkPad's performance mode.
+- **Balanced** allows CPU boost and uses the ThinkPad's balanced mode.
+- **Power-saver** disables CPU boost and selects the ThinkPad's low-power mode.
+  This is the only profile that enables Wi-Fi power saving.
 - **The battery** starts charging only below 80% and stops at 90%. A battery
   that is not kept full lasts more years. To fill it once before a trip:
   `sudo tlp fullcharge`.
 
 ```sh
 sudo install -Dm644 -t /etc/tlp.d etc/tlp.d/10-power.conf
+sudo install -Dm644 -t /etc/NetworkManager/conf.d etc/NetworkManager/conf.d/wifi-powersave.conf
+sudo systemctl reload NetworkManager
 sudo tlp start          # applies it now
 tlp-stat -c             # every setting, and the file it came from
 ```
@@ -395,9 +394,8 @@ sudo systemctl reload NetworkManager      # applies at the next connection
 sudo install -Dm644 -t /etc/X11/xorg.conf.d etc/X11/xorg.conf.d/90-touchpad.conf
 ```
 
-`wifi-powersave.conf` tells NetworkManager to turn the Wi-Fi card's power
-saving off on every connection (`2` means off). `iw dev <interface> get
-power_save` shows the current state. TLP has a setting for the same thing,
-and `10-power.conf` keeps it off as well, so the two agree.
+`wifi-powersave.conf` tells NetworkManager to leave the Wi-Fi power setting
+alone when connecting (`1` means ignore). TLP sets it for the active profile.
+`iw dev <interface> get power_save` shows the current state.
 `90-touchpad.conf` turns on tap to click
 for the i3 session, which runs on Xorg; it shows at the next i3 login.
