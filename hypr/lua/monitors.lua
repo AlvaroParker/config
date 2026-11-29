@@ -2,7 +2,7 @@ local monitor_names = require("lua.monitor_names")
 
 hl.monitor({
     output = monitor_names.laptop,
-    mode = "3072x1920@120",
+    mode = "3072x1920@60",
     position = "0x0",
     scale = 2,
     vrr = 0,
