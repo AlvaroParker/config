@@ -17,7 +17,8 @@ hyprctl binds -j | jq -r '
     def keyname:
         { "return": "Enter", "code:21": "=", "slash": "/", "escape": "Esc",
           "mouse:272": "Left drag", "mouse:273": "Right drag",
-          "mouse_down": "Scroll down", "mouse_up": "Scroll up" }[.] // .;
+          "mouse_down": "Scroll down", "mouse_up": "Scroll up",
+          "switch:on:Lid Switch": "Lid closed", "switch:off:Lid Switch": "Lid opened" }[.] // .;
     .[]
     | select(.has_description)
     | ((.modmask | mods) + [(.key | keyname)]) as $keys
