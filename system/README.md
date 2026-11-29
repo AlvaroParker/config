@@ -24,6 +24,7 @@ the paths on the system.
 | `usr/local/bin/lid-closed` | Tells the polkit PAM file that the lid is shut, so it skips the sensor |
 | `etc/systemd/sleep.conf.d/hibernate.conf` | Sleep, then hibernate after two hours on battery. See [Sleep](#sleep) |
 | `etc/systemd/logind.conf.d/lid.conf` | Closing the lid does the same |
+| `usr/local/bin/lid-external-display`, `etc/systemd/system/lid-external-display.service` | Keep a closed lid from sleeping the laptop while an external display is plugged in. See [Sleep](#sleep) |
 | `etc/tlp.d/10-power.conf` | What TLP's three power profiles do, and the battery's charge limits. See [Power and battery](#power-and-battery) |
 | `etc/systemd/system/libvirt-docker-forwarding.service` | Lets virtual machines reach the network while Docker runs. See [Virtual machines beside Docker](#virtual-machines-beside-docker) |
 | `etc/NetworkManager/conf.d/wifi-powersave.conf` | Disables Wi-Fi power saving on connection |
@@ -333,6 +334,25 @@ step 6 sets them up.
 sudo install -Dm644 -t /etc/systemd/sleep.conf.d etc/systemd/sleep.conf.d/hibernate.conf
 sudo install -Dm644 -t /etc/systemd/logind.conf.d etc/systemd/logind.conf.d/lid.conf
 sudo systemctl kill -s HUP systemd-logind   # reads the lid setting again; your session stays
+```
+
+logind leaves a closed lid alone only while an external display is being
+drawn on. Nothing draws between the login screen and the desktop, so a
+docked laptop with its lid shut went to sleep right after the password; a
+logout or a switch to a console opens the same gap. `lid-external-display`
+watches for a display that is plugged in, drawing or not, and holds logind's
+lock on the lid switch for as long as there is one. Unplug the last display
+with the lid shut and the laptop sleeps ten seconds later. The wait is for
+a display that is waking up: the Samsung reports itself unplugged for about
+a second each time the screens come back on, and without the wait the first
+key press after an idle blank slept the laptop.
+
+```sh
+sudo install -Dm755 usr/local/bin/lid-external-display /usr/local/bin/lid-external-display
+sudo install -Dm644 -t /etc/systemd/system etc/systemd/system/lid-external-display.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now lid-external-display.service
+systemd-inhibit --list      # shows "External display" while one is plugged in
 ```
 
 ## Power and battery

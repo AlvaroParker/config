@@ -1,0 +1,70 @@
+#!/bin/sh
+# Keeps a closed lid from sleeping the laptop while an external display is
+# plugged in. lid-external-display.service runs it, as root.
+#
+# logind already leaves a closed lid alone when an external display is in
+# use, but it only counts a display while something is drawing on it. Between
+# the login screen ending and the desktop starting nothing is, and logind
+# slept the laptop there: docked, lid shut, right after the password. The
+# same gap opens on logout, and on a switch to a console.
+#
+# So this counts a display that is plugged in, drawing or not. While there is
+# one it holds logind's lock on the lid switch. When the last one is unplugged
+# it lets go, and logind sleeps a closed laptop as before
+# (system/etc/systemd/logind.conf.d/lid.conf).
+#
+# The lock has to be held from outside any login: logind ignores a lid lock
+# whose holder's session is not the one on screen, and in that gap none is.
+#
+# A display that is waking up drops off for a moment: the Samsung reports
+# itself unplugged for about a second each time the screens come back on.
+# Letting go then slept the laptop at the first key press after an idle
+# blank. So the lock is only released once a display has stayed away.
+grace=10 # seconds
+
+# Succeeds when a display other than the laptop's own panel is plugged in.
+external_display() {
+    for status in /sys/class/drm/card*-*/status; do
+        case "$status" in
+            */card*-eDP-* | */card*-LVDS-* | */card*-DSI-*) continue ;;
+        esac
+        read -r state <"$status" 2>/dev/null || continue
+        if [ "$state" = connected ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Take the lock, or let it go, to match what is plugged in now. The lock
+# lasts as long as systemd-inhibit runs, and its sleep ends with it.
+lock=""
+update() {
+    if external_display; then
+        if [ -n "$lock" ] && kill -0 "$lock" 2>/dev/null; then
+            return
+        fi
+        systemd-inhibit --what=handle-lid-switch --mode=block \
+            --who="External display" \
+            --why="A display is plugged in, so the lid can stay shut" \
+            sleep infinity &
+        lock=$!
+    elif [ -n "$lock" ]; then
+        # Reports that arrive during the wait are read afterwards.
+        sleep "$grace"
+        if external_display; then
+            return
+        fi
+        kill "$lock" 2>/dev/null
+        lock=""
+    fi
+}
+
+# The kernel reports every display plugged in or pulled out; look again each
+# time. The empty line is the first look, before any report.
+{
+    echo
+    exec udevadm monitor --kernel --subsystem-match=drm
+} | while read -r _; do
+    update
+done

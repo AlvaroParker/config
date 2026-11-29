@@ -1,0 +1,17 @@
+# With an external display plugged in, a closed lid never sleeps the laptop,
+# even in the moments when nothing is drawing on that display: between the
+# login screen and the desktop, on logout, on a console. The script says why
+# logind needs the help.
+[Unit]
+Description=Keep a closed lid from sleeping the laptop while an external display is plugged in
+After=dbus.service systemd-logind.service
+
+[Service]
+ExecStart=/usr/local/bin/lid-external-display
+# The script only ends if it stops hearing from the kernel. Start it again;
+# systemd clears away the lock it was holding first.
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
