@@ -39,7 +39,9 @@ qemu-hw-display-virtio-gpu-pci
 qemu-hw-display-virtio-gpu-pci-gl
 dnsmasq
 qemu-img
-docker
+podman
+podman-docker
+runc
 docker-compose
 hyprpaper
 hyprlock

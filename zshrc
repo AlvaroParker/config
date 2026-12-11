@@ -64,6 +64,8 @@ export SUDO_ASKPASS=/usr/bin/systemd-ask-password
 export LOCAL_NOTEBOOK_DEV=1
 export R_LIBS_USER=$HOME/R/x86_64-pc-linux-gnu-library/4.4
 export TIMEFMT=$'%E real\n%U user\n%S sys'
+# Docker tools (docker compose, Testcontainers) talk to rootless Podman.
+export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
 
 # Nocturne colours for terminal tools (see DESIGN.md).
 export FZF_DEFAULT_OPTS_FILE="$HOME/.config/nocturne/fzfrc"

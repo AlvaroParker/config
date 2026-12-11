@@ -26,7 +26,6 @@ the paths on the system.
 | `etc/systemd/logind.conf.d/lid.conf` | Closing the lid does the same |
 | `usr/local/bin/lid-external-display`, `etc/systemd/system/lid-external-display.service` | Keep a closed lid from sleeping the laptop while an external display is plugged in. See [Sleep](#sleep) |
 | `etc/tlp.d/10-power.conf` | What TLP's three power profiles do, and the battery's charge limits. See [Power and battery](#power-and-battery) |
-| `etc/systemd/system/libvirt-docker-forwarding.service` | Lets virtual machines reach the network while Docker runs. See [Virtual machines beside Docker](#virtual-machines-beside-docker) |
 | `etc/NetworkManager/conf.d/wifi-powersave.conf` | Disables Wi-Fi power saving on connection |
 | `etc/X11/xorg.conf.d/90-touchpad.conf` | Tap to click under Xorg, for the i3 session. Hyprland has its own setting |
 
@@ -389,25 +388,6 @@ TLP reads `/etc/tlp.conf` after the files in `/etc/tlp.d`, and the last value
 wins. Keep these settings out of `/etc/tlp.conf`, or the copy there quietly
 overrides this one. The names here end in `_PRF`, `_BAL` and `_SAV`; TLP 1.11
 renamed the older `_AC` and `_BAT`, and `tlp-stat -c` marks any that are left.
-
-## Virtual machines beside Docker
-
-Docker drops forwarded traffic it does not know about, and that includes the
-traffic of libvirt's virtual machines: with Docker running, a machine on the
-default network (`virbr0`, `192.168.122.0/24`) cannot reach the internet.
-`libvirt-docker-forwarding.service` adds two rules to the chain Docker keeps
-for this, `DOCKER-USER`, each time Docker starts: traffic from the virtual
-machines may pass, and so may the replies to it.
-
-```sh
-sudo install -Dm644 -t /etc/systemd/system etc/systemd/system/libvirt-docker-forwarding.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now libvirt-docker-forwarding.service
-sudo iptables -S DOCKER-USER      # shows the two virbr0 rules
-```
-
-The rules name libvirt's default network. A network with another bridge or
-address range needs its own lines in the service.
 
 ## Wi-Fi and the touchpad
 

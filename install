@@ -155,7 +155,7 @@ fi
 # Groups and the login shell come right after the packages that create them,
 # so a later step that fails cannot leave them out. Both apply from the next
 # login.
-for group in libvirt libvirt-qemu kvm docker video; do
+for group in libvirt libvirt-qemu kvm video; do
     if [[ " $(id -nG "$USER") " != *" $group "* ]]; then
         sudo usermod -aG "$group" "$USER"
         added_groups=1
@@ -451,8 +451,13 @@ else
     sudo systemctl start NetworkManager.service
 fi
 
-# Docker at boot
-sudo systemctl enable docker.service --now
+# Podman, rootless. There is no daemon: the socket starts Podman's
+# Docker-compatible API when something connects, so Docker tools work through
+# DOCKER_HOST (zshrc, hypr/lua/env.lua). podman-docker makes `docker` run
+# Podman; nodocker stops it saying so each time. podman-restart brings back
+# containers with a restart policy after a reboot.
+sudo touch /etc/containers/nodocker
+systemctl --user enable --now podman.socket podman-restart.service
 
 # Tailscale's daemon. Signing in is by hand: sudo tailscale up
 sudo systemctl enable tailscaled.service --now

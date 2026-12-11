@@ -42,6 +42,11 @@ bin/*                                 ~/.local/bin/
 # User services: the wallpaper's nightly moon. install enables the timer.
 systemd/user/*                        ~/.config/systemd/user/
 
+# Podman: short image names such as `node` come from Docker Hub, and
+# `docker compose` runs docker-compose without a warning each time.
+containers/containers.conf            ~/.config/containers/containers.conf
+containers/registries.conf.d/*        ~/.config/containers/registries.conf.d/
+
 # bat's Nocturne theme, also used by delta and ranger's previews
 bat                                   ~/.config/bat
 
