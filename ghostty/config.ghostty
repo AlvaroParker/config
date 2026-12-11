@@ -34,6 +34,10 @@ gtk-wide-tabs = false
 
 term = xterm-256color
 
+# io_uring counts an idle terminal as waiting on I/O, which makes I/O pressure
+# look high (libxev issue 216).
+async-backend = epoll
+
 # Send Ctrl-W for editor-style "delete previous word" behavior.
 keybind = ctrl+backspace=text:\x17
 keybind = ctrl+enter=unbind
