@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Restart into Windows, once. It sets the firmware's BootNext, which the next
+# start uses up, so the boot order stays as it is and the restart after that
+# comes back to Linux.
+#
+#   boot-windows           restart into Windows now (asks for your password)
+#   boot-windows --check   only say which boot entry it would start
+set -euo pipefail
+
+fail() {
+    echo "boot-windows: $*" >&2
+    exit 1
+}
+
+case "${1:-}" in
+    "" | --check) ;;
+    *)
+        echo "usage: boot-windows [--check]" >&2
+        exit 2
+        ;;
+esac
+
+command -v efibootmgr >/dev/null || fail "efibootmgr is not installed"
+
+# After some hibernations the kernel turns EFI services off until a restart,
+# and then nothing here can work.
+unavailable="cannot use the firmware's boot entries. If the laptop has
+hibernated since it started, restart it and try again"
+
+entries=$(efibootmgr) || fail "$unavailable"
+
+# The entry is found by the file it starts. Its number can change, and its
+# name can be edited.
+entry=$(sed -nE 's/^Boot([0-9A-F]{4}).*\\EFI\\Microsoft\\Boot\\bootmgfw\.efi.*/\1/Ip' <<<"$entries")
+entry=${entry%%$'\n'*}
+[[ -n "$entry" ]] || fail "the firmware has no boot entry for Windows"
+
+if [[ "${1:-}" == --check ]]; then
+    grep "^Boot$entry" <<<"$entries" | cut -f1
+    exit
+fi
+
+# Only this step needs root. The restart runs as you, so anything holding a
+# shutdown lock can still refuse it.
+sudo efibootmgr --quiet --bootnext "$entry" || fail "could not set the next boot to Windows; $unavailable"
+
+if ! systemctl reboot; then
+    # Otherwise some later restart would land in Windows unasked.
+    sudo efibootmgr --quiet --delete-bootnext ||
+        fail "the restart was refused, and the next boot is still set to Windows.
+To undo that: sudo efibootmgr --delete-bootnext"
+    fail "the restart was refused, so the next boot is back to normal"
+fi

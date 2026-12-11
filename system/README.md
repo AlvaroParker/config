@@ -103,6 +103,11 @@ under one kernel cannot be resumed by the other. It is lost, as after a power
 cut. So after hibernating under the second kernel, pick it again with F12 at
 power on.
 
+**Restarting into Windows.** `boot-windows` (`bin/boot-windows`) does it
+without F12. It sets the firmware's next boot for one start only, so the
+restart after that comes back to Linux. `boot-windows --check` only says which
+entry it would start.
+
 **After changing a file in `etc/dracut.conf.d`**, the images only pick it up
 when rebuilt. Rebuild one, restart into it, and rebuild the other only when
 that worked. A mistake in the command line then costs one image, not both:
